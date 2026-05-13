@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>🤖 AI 냉장고 레시피 추천</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Pretendard', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: white;
+    text-align: center;
+}
+
+.container {
+    backdrop-filter: blur(20px);
+    background: rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 30px auto;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 0 30px rgba(0,255,255,0.2);
+}
+
+h1 {
+    color: #00fff7;
+}
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    margin: 10px;
+    background: linear-gradient(45deg, #00fff7, #00c3ff);
+    color: black;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.food-card {
+    padding: 20px;
+    margin: 10px 0;
+    border-radius: 15px;
+    background: rgba(0,255,255,0.1);
+    border: 1px solid rgba(0,255,255,0.3);
+    cursor: pointer;
+}
+
+#loading {
+    display: none;
+    color: #00fff7;
+}
+
+.recipe-box {
+    margin-top: 20px;
+    text-align: left;
+    background: rgba(0,0,0,0.3);
+    padding: 15px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🤖 AI 냉장고 레시피 월드컵</h1>
+
+<div class="container">
+    <h2>🥬 재료 선택</h2>
+    <label><input type="checkbox" value="두부"> 두부</label>
+    <label><input type="checkbox" value="계란"> 계란</label>
+    <label><input type="checkbox" value="김치"> 김치</label>
+    <label><input type="checkbox" value="밥"> 밥</label>
+    <label><input type="checkbox" value="파"> 파</label>
+    <br><br>
+    <button onclick="startAI()">🤖 AI 분석 시작</button>
+    <p id="loading">AI가 레시피를 분석 중...</p>
+</div>
+
+<div class="container">
+    <h2>🏆 AI 메뉴 월드컵</h2>
+    <div id="battle"></div>
+</div>
+
+<script>
+
+// 레시피 DB
+const recipes = [
+{
+    name: "두부김치",
+    ingredients: ["두부", "김치"],
+    steps: [
+        "두부를 썬다",
+        "김치를 볶는다",
+        "두부와 함께 담는다"
+    ]
+},
+{
+    name: "계란볶음밥",
+    ingredients: ["계란", "밥"],
+    steps: [
+        "계란을 스크램블한다",
+        "밥을 넣고 볶는다",
+        "간을 맞춘다"
+    ]
+},
+{
+    name: "김치볶음밥",
+    ingredients: ["김치", "밥"],
+    steps: [
+        "김치를 볶는다",
+        "밥을 넣고 섞는다",
+        "참기름 추가"
+    ]
+},
+{
+    name: "파계란국",
+    ingredients: ["파", "계란"],
+    steps: [
+        "물을 끓인다",
+        "계란을 풀어 넣는다",
+        "파를 넣는다"
+    ]
+}
+];
+
+let roundFoods = [];
+
+// AI 시작
+function startAI() {
+    let selected = Array.from(document.querySelectorAll("input:checked"))
+        .map(el => el.value);
+
+    if (selected.length === 0) {
+        alert("재료 선택 필요!");
+        return;
+    }
+
+    document.getElementById("loading").style.display = "block";
+
+    setTimeout(() => {
+        document.getElementById("loading").style.display = "none";
+
+        let candidates = recipes.map(r => {
+            let match = r.ingredients.filter(i => selected.includes(i)).length;
+            return {
+                ...r,
+                score: match,
+                missing: r.ingredients.filter(i => !selected.includes(i))
+            };
+        })
+        .filter(r => r.score > 0)
+        .sort((a,b) => b.score - a.score);
+
+        if (candidates.length < 2) {
+            document.getElementById("battle").innerHTML = "❌ 추천 불가";
+            return;
+        }
+
+        roundFoods = candidates;
+        nextRound();
+
+    }, 1200);
+}
+
+// 월드컵
+function nextRound() {
+    if (roundFoods.length === 1) {
+        showResult(roundFoods[0]);
+        return;
+    }
+
+    let a = roundFoods.splice(Math.random()*roundFoods.length|0,1)[0];
+    let b = roundFoods.splice(Math.random()*roundFoods.length|0,1)[0];
+
+    document.getElementById("battle").innerHTML = `
+        <div class="food-card" onclick='choose(${JSON.stringify(a)})'>
+            ${a.name}<br>AI 점수: ${a.score}
+        </div>
+        <div class="food-card" onclick='choose(${JSON.stringify(b)})'>
+            ${b.name}<br>AI 점수: ${b.score}
+        </div>
+    `;
+}
+
+// 선택
+function choose(food) {
+    roundFoods.push(food);
+    nextRound();
+}
+
+// 결과 + 레시피 출력
+function showResult(food) {
+    let stepsHTML = food.steps.map(s => `<li>${s}</li>`).join("");
+
+    document.getElementById("battle").innerHTML = `
+        <h2>🤖 AI 최종 선택: ${food.name}</h2>
+        <p>AI 추천도: ${food.score}</p>
+        <p>부족 재료: ${food.missing.join(", ") || "없음"}</p>
+
+        <div class="recipe-box">
+            <h3>🍳 레시피</h3>
+            <ol>${stepsHTML}</ol>
+        </div>
+    `;
+}
+
+</script>
+
+</body>
+</html>
